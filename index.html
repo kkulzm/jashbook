@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png?v=3">
 <title>JASHBOOK</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
@@ -181,7 +181,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:500;padding:8px 0}
 h2{font-weight:600}
 b,strong{font-weight:600}
 .month b{font-weight:600}
-.balance .big{font-weight:900}
+.balance .big{font-weight:800}
 .tx .m b,.pk .m b,.dc b{font-weight:500}
 .tx .a,.pk .a,.add,.nz,.gh,.kh td,tfoot td,.dg b,.dgd b{font-weight:600}
 th{font-weight:500}
@@ -265,6 +265,8 @@ input,select,button,textarea{letter-spacing:inherit}
 @media (prefers-reduced-motion:reduce){#navpill{transition:none}#nav button.pop svg,.pgin{animation:none}}
 .okmsg{color:var(--acc);font-size:13px;min-height:18px;margin-top:6px}
 #acB .btns .btn{flex:1}
+.cl{display:flex;flex-direction:column;gap:2px;min-width:0}
+#csum{font-size:13px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -292,7 +294,7 @@ input,select,button,textarea{letter-spacing:inherit}
     <div class="rg">
       <section>
         <div class="sh">
-          <span id="cnd"></span>
+          <div class="cl"><span id="cnd"></span><span id="csum"></span></div>
           <div class="hb">
             <button class="ibtn" id="fbtn" type="button" aria-label="필터"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
             <button class="ibtn" id="addbtn" type="button" aria-label="내역 추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
@@ -1132,6 +1134,8 @@ input,select,button,textarea{letter-spacing:inherit}
     }
     $("cgrid").innerHTML=h;
     $("cnd").textContent="무지출 "+nd+"일";
+    var si=0,se=0;Object.keys(D).forEach(function(k){si+=D[k].i;se+=D[k].e});
+    $("csum").textContent="수입 "+won(si)+" · 지출 "+won(se);
     $("fbtn").className="ibtn"+((FILT.c.length||FILT.m.length)?" on":"");
     var out="";
     if(selDay&&selDay.indexOf(p)===0){
