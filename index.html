@@ -267,6 +267,12 @@ input,select,button,textarea{letter-spacing:inherit}
 #acB .btns .btn{flex:1}
 .cl{display:flex;flex-direction:column;gap:2px;min-width:0}
 #csum{font-size:13px;color:var(--sub)}
+.wb em .dp{color:var(--ci)}
+.wb em .dm{color:var(--cx)}
+#expg{font-size:13px;color:var(--sub)}
+.wb em{white-space:nowrap;overflow:hidden;font-size:clamp(10px,3vw,12px)}
+.wb em span{display:inline;font-size:inherit}
+.balance .big{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800}
 </style>
 </head>
 <body>
@@ -331,8 +337,8 @@ input,select,button,textarea{letter-spacing:inherit}
           <small>이번 달 잔액</small>
           <div class="big num" id="bal"></div>
           <div class="two">
-            <div class="wb"><span>수입</span><strong class="num" id="inc"></strong></div>
-            <div class="wb"><span>지출</span><strong class="num" id="exp"></strong><em id="expg"></em></div>
+            <div class="wb"><span>수입</span><strong class="num" id="inc"></strong><em id="incd"></em></div>
+            <div class="wb"><span>지출</span><strong class="num" id="exp"></strong><em id="expd"></em></div>
           </div>
         </div>
         <section><div class="dwrap"><div id="donut"></div><div id="dlegend"></div></div></section>
@@ -342,7 +348,7 @@ input,select,button,textarea{letter-spacing:inherit}
           <div id="pay"></div>
         </section>
         <section>
-          <h2>이번 달 지출 · 예산</h2>
+          <div class="sh"><h2>이번달 지출</h2><span id="expg"></span></div>
           <div id="cats"></div>
           <button class="btn" id="bbtn" type="button" style="margin-top:10px">지출 예산 설정</button>
         </section>
@@ -532,6 +538,14 @@ input,select,button,textarea{letter-spacing:inherit}
     $("method").innerHTML=CATS.m.map(function(c){return "<option>"+esc(c)+"</option>"}).join("");
   }
 
+  function fitEm(el){
+    el.style.fontSize="";
+    if(!el.clientWidth)return;
+    var fs=parseFloat(getComputedStyle(el).fontSize)||12;
+    while(el.scrollWidth>el.clientWidth+0.5&&fs>8){fs-=0.5;el.style.fontSize=fs+"px"}
+  }
+  function fitDiffs(){fitEm($("incd"));fitEm($("expd"))}
+  window.addEventListener("resize",fitDiffs);
   function pc(v,b){return b?Math.round(v/b*100)+"%":"0%"}
   function bar(label,v,goal,base,bad){
     var w=goal?Math.min(100,Math.round(v/goal*100)):(base?Math.round(v/base*100):0);
@@ -560,7 +574,18 @@ input,select,button,textarea{letter-spacing:inherit}
     $("donut").innerHTML='<svg class="dsv" viewBox="0 0 120 120" role="img" aria-label="카테고리별 지출">'+(ents.length?"":'<circle cx="60" cy="60" r="'+DR+'" fill="none" stroke-width="16" style="stroke:var(--line)"/>')+dseg+'<text class="dsub" x="60" y="53" text-anchor="middle" font-size="7.5">지출</text><text x="60" y="68" text-anchor="middle" font-size="'+(dt.length>10?9:11)+'">'+dt+'</text></svg><div class="tip" hidden></div>';
     $("dlegend").innerHTML=ents.map(function(k,i){return '<div class="dl"><span><i style="background:var(--acc);opacity:'+OP(i,ents.length)+'"></i>'+esc(k)+'</span><b class="num">'+pc(by[k],T.e)+"</b></div>"}).join("");
     var B=effB(p,true),gb=0;CATS.e.forEach(function(k){gb+=B[k]||0});
-    $("expg").textContent=gb?"예산 합계 "+won(gb):"예산 미설정";
+    $("expg").textContent=gb?"예산 "+won(gb):"";
+    var pk=m===1?(y-1)+"-12":y+"-"+pad(m-1),pI=0,pE=0,pN=0;
+    tx.forEach(function(t){if(t.date.indexOf(pk)!==0)return;pN++;if(t.type==="i")pI+=t.amount;else if(t.type==="e")pE+=t.amount});
+    var dif=function(id,now,prev,pc2,nc2){
+      var el=$(id);
+      if(!pN){el.textContent="";el.className="";return}
+      var df=now-prev;
+      el.innerHTML="지난달보다 "+'<span class="'+(df>0?pc2:df<0?nc2:"")+'">'+(df>0?"+":df<0?"-":"")+Math.abs(df).toLocaleString("ko-KR")+"원</span>";
+      el.className="";
+    };
+    dif("incd",T.i,pI,"dp","dm");dif("expd",T.e,pE,"dm","dp");
+    fitDiffs();
     var ki=CATS.i.concat(Object.keys(byI).filter(function(k){return CATS.i.indexOf(k)<0})).filter(function(k){return byI[k]});
     $("goals").innerHTML=ki.length?ki.map(function(k){return bar(k,byI[k],0,T.i,false)}).join(""):'<p class="empty">이번 달 수입이 아직 없어요.</p>';
     var ks=CATS.e.concat(Object.keys(by).filter(function(k){return CATS.e.indexOf(k)<0})).filter(function(k){return by[k]||B[k]});
@@ -923,7 +948,7 @@ input,select,button,textarea{letter-spacing:inherit}
     var p=monthKey(),last=new Date(ym.y,ym.m,0).getDate(),dd=new Date().getDate(),rows=[];
     [].slice.call($("rplist").querySelectorAll("input:checked:not(:disabled)")).forEach(function(b){
       var r=REC[+b.dataset.i];
-      rows.push({type:r.type,date:p+"-"+pad(Math.min(dd,last)),amount:r.amount,category:r.cat,place:r.place||"",memo:r.memo||"",method:r.type==="e"?(r.method||""):"",recurring_id:r.id});
+      rows.push({type:r.type,date:(selDay&&selDay.indexOf(p)===0)?selDay:p+"-"+pad(Math.min(dd,last)),amount:r.amount,category:r.cat,place:r.place||"",memo:r.memo||"",method:r.type==="e"?(r.method||""):"",recurring_id:r.id});
     });
     if(!rows.length){alert("불러올 내역을 선택해 주세요.");return}
     $("rpgo").disabled=true;
@@ -989,8 +1014,12 @@ input,select,button,textarea{letter-spacing:inherit}
     var inY=items.filter(function(a){return Object.keys(a.v).some(function(q){return q.slice(0,4)===y})});
     var full=inY.every(function(a){return !avAt(a,py).none});
     var base=full?f(py):0;
-    if(!base){if(O===L)return 0;base=f(O)}
-    if(!base)return 0;
+    if(!base){
+      var Q=null;
+      for(var qi=0;qi<ks.length;qi++){if(f(ks[qi])!==0){Q=ks[qi];break}}
+      if(Q===null||Q>=L)return 0;
+      base=f(Q);
+    }
     var r=(f(L)-base)/Math.abs(base)*100;
     return Math.abs(r)<0.05?0:r;
   }
