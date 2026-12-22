@@ -273,6 +273,9 @@ input,select,button,textarea{letter-spacing:inherit}
 .wb em{white-space:nowrap;overflow:hidden;font-size:clamp(10px,3vw,12px)}
 .wb em span{display:inline;font-size:inherit}
 .balance .big{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800}
+.sbox{position:relative}
+.sbox input{padding-right:48px}
+.sgo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--sub);display:grid;place-items:center;padding:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -495,6 +498,8 @@ input,select,button,textarea{letter-spacing:inherit}
   <div id="fmodal" class="mo" hidden>
     <div class="mc" role="dialog" aria-modal="true" aria-labelledby="ftit">
       <div class="sh"><h2 id="ftit">필터</h2><button class="ibtn" id="fclose" type="button" aria-label="닫기">✕</button></div>
+      <h3 class="fh">검색</h3>
+      <div class="sbox"><input type="text" id="fq" maxlength="40" enterkeyhint="search" aria-label="검색"><button class="sgo" id="fsearch" type="button" aria-label="검색"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button></div>
       <h3 class="fh">지출 카테고리</h3><div class="chips" id="fce"></div>
       <h3 class="fh">수입 카테고리</h3><div class="chips" id="fci"></div>
       <h3 class="fh">지출 수단</h3><div class="chips" id="fcm"></div>
@@ -1165,7 +1170,7 @@ input,select,button,textarea{letter-spacing:inherit}
     $("cnd").textContent="무지출 "+nd+"일";
     var si=0,se=0;Object.keys(D).forEach(function(k){si+=D[k].i;se+=D[k].e});
     $("csum").textContent="수입 "+won(si)+" · 지출 "+won(se);
-    $("fbtn").className="ibtn"+((FILT.c.length||FILT.m.length)?" on":"");
+    $("fbtn").className="ibtn"+((FILT.c.length||FILT.m.length||FILT.q)?" on":"");
     var out="";
     if(selDay&&selDay.indexOf(p)===0){
       var ls=tx.filter(function(t){return t.date===selDay&&passF(t)});
@@ -1263,8 +1268,9 @@ input,select,button,textarea{letter-spacing:inherit}
     XLSX.writeFile(wb,"JASHBOOK_"+y+".xlsx");
   });
 
-  var FILT={c:[],m:[]};
+  var FILT={c:[],m:[],q:""};
   function passF(t){
+    if(FILT.q){var q=FILT.q.toLowerCase();if(String(t.place||"").toLowerCase().indexOf(q)<0&&String(t.memo||"").toLowerCase().indexOf(q)<0)return false}
     if(FILT.c.length&&FILT.c.indexOf(t.cat)<0)return false;
     if(FILT.m.length){if(t.type!=="e")return false;if(FILT.m.indexOf(t.method||"미지정")<0)return false}
     return true;
@@ -1274,6 +1280,7 @@ input,select,button,textarea{letter-spacing:inherit}
   }
   function readChips(id){return [].slice.call($(id).querySelectorAll("input:checked")).map(function(i){return i.value})}
   $("fbtn").addEventListener("click",function(){
+    $("fq").value=FILT.q||"";
     chips("fce",CATS.e,FILT.c);chips("fci",CATS.i,FILT.c);chips("fcm",CATS.m.concat(["미지정"]),FILT.m);
     $("fmodal").hidden=false;
   });
@@ -1287,12 +1294,15 @@ input,select,button,textarea{letter-spacing:inherit}
     else if(!$("bmodal").hidden)closeBudget();
     else if(!$("acmodal").hidden)closeAcc();
   });
-  $("freset").addEventListener("click",function(){[].slice.call($("fmodal").querySelectorAll("input")).forEach(function(i){i.checked=false})});
-  $("fapply").addEventListener("click",function(){
+  $("freset").addEventListener("click",function(){[].slice.call($("fmodal").querySelectorAll("input")).forEach(function(i){i.checked=false});$("fq").value=""});
+  function applyFilter(){
     var c=readChips("fce").concat(readChips("fci")).filter(function(v,i,a){return a.indexOf(v)===i});
-    FILT={c:c,m:readChips("fcm")};
+    FILT={c:c,m:readChips("fcm"),q:$("fq").value.trim()};
     $("fmodal").hidden=true;renderC();
-  });
+  }
+  $("fapply").addEventListener("click",applyFilter);
+  $("fsearch").addEventListener("click",applyFilter);
+  $("fq").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();applyFilter()}});
   var uemail="";
   function accView(v){$("acA").hidden=v!=="A";$("acB").hidden=v!=="B";$("actit").textContent=v==="A"?"계정 설정":"계정 삭제"}
   function openAcc(){
